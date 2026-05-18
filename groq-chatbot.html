@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Chatbot - Powered by Groq</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            max-height: 90vh;
+        }
+
+        .sidebar {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .config-section {
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 20px;
+        }
+
+        .config-section:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: 'Courier New', monospace;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus,
+        .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f9f9ff;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+            max-height: 200px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .form-select {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-indicator.idle {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status-indicator.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .status-indicator.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-indicator.idle .status-dot {
+            background: #1976d2;
+        }
+
+        .status-indicator.success .status-dot {
+            background: #388e3c;
+        }
+
+        .status-indicator.error .status-dot {
+            background: #c62828;
+        }
+
+        .chat-container-wrapper {
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 3px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.95;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #fafafa;
+        }
+
+        .message {
+            display: flex;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .message.error .message-content {
+            background: #ffebee;
+            color: #c62828;
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .loading-spinner {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .loading-spinner span {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+
+        .loading-spinner span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-spinner span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                opacity: 0.4;
+            }
+            40% {
+                opacity: 1;
+            }
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            gap: 12px;
+            background: white;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f9f9ff;
+        }
+
+        .send-btn {
+            padding: 12px 28px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .send-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                max-height: none;
+            }
+
+            .sidebar {
+                max-height: 300px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                gap: 10px;
+            }
+
+            .sidebar {
+                padding: 15px;
+                max-height: 200px;
+            }
+
+            .message-content {
+                max-width: 90%;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+        }
+
+        .chat-messages::-webkit-scrollbar,
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track,
+        .sidebar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb,
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover,
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Sidebar for Configuration -->
+        <div class="sidebar">
+            <!-- API Key Configuration -->
+            <div class="config-section">
+                <h3 class="section-title">🔑 API Configuration</h3>
+                <div class="form-group">
+                    <label class="form-label">Groq API Key</label>
+                    <input 
+                        type="password" 
+                        id="apiKeyInput" 
+                        class="form-input"
+                        placeholder="Paste your Groq API key..."
+                    >
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Model</label>
+                    <select id="modelSelect" class="form-select">
+                        <option value="mixtral-8x7b-32768">Mixtral 8x7B (Fast)</option>
+                        <option value="llama2-70b-4096">Llama 2 70B</option>
+                        <option value="llama-3.1-70b-versatile">Llama 3.1 70B (Recommended)</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="validateApiKey()">Set API Key</button>
+                <div id="apiStatus" class="status-indicator idle" style="margin-top: 10px;">
+                    <span class="status-dot"></span>
+                    <span>Ready to configure</span>
+                </div>
+            </div>
+
+            <!-- Knowledge Base Configuration -->
+            <div class="config-section">
+                <h3 class="section-title">📚 Knowledge Base</h3>
+                <div class="form-group">
+                    <label class="form-label">Company Information (JSON)</label>
+                    <textarea 
+                        id="knowledgeBaseInput" 
+                        class="form-textarea"
+                        placeholder='{"company": {...}, "services": [...], "contact": {...}}'
+                    ></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="loadKnowledgeBase()">Load Knowledge Base</button>
+                <div id="kbStatus" class="status-indicator idle" style="margin-top: 10px;">
+                    <span class="status-dot"></span>
+                    <span>Not loaded</span>
+                </div>
+            </div>
+
+            <!-- Sample Knowledge Base -->
+            <div class="config-section">
+                <button class="btn btn-success" onclick="loadSampleKB()">📋 Load Sample Data</button>
+                <button class="btn btn-danger" onclick="clearAllData()" style="margin-top: 8px;">Clear All</button>
+            </div>
+        </div>
+
+        <!-- Chat Interface -->
+        <div class="chat-container-wrapper">
+            <div class="header">
+                <h1>🤖 Company Chatbot</h1>
+                <p>Powered by Groq AI • Ask anything about the company</p>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="empty-state">
+                    <div class="empty-state-icon">💬</div>
+                    <p>Start a conversation!</p>
+                    <p style="font-size: 12px; margin-top: 8px; opacity: 0.7;">Configure your API key and knowledge base to begin</p>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <input 
+                    type="text" 
+                    id="userInput" 
+                    class="chat-input"
+                    placeholder="Ask me about the company..."
+                    onkeypress="handleKeyPress(event)"
+                    disabled
+                >
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = '';
+        let knowledgeBase = null;
+        let conversationHistory = [];
+        let selectedModel = 'mixtral-8x7b-32768';
+
+        function updateStatus(elementId, status, message) {
+            const element = document.getElementById(elementId);
+            element.className = `status-indicator ${status}`;
+            element.innerHTML = `<span class="status-dot"></span><span>${message}</span>`;
+        }
+
+        function validateApiKey() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            selectedModel = document.getElementById('modelSelect').value;
+            
+            if (!key) {
+                updateStatus('apiStatus', 'error', 'Please enter an API key');
+                return;
+            }
+
+            if (key.length < 20) {
+                updateStatus('apiStatus', 'error', 'API key seems too short');
+                return;
+            }
+
+            apiKey = key;
+            updateStatus('apiStatus', 'success', '✓ API Key configured');
+            enableChatIfReady();
+        }
+
+        function loadKnowledgeBase() {
+            const kbText = document.getElementById('knowledgeBaseInput').value.trim();
+            
+            if (!kbText) {
+                updateStatus('kbStatus', 'error', 'Please enter knowledge base data');
+                return;
+            }
+
+            try {
+                knowledgeBase = JSON.parse(kbText);
+                updateStatus('kbStatus', 'success', '✓ Knowledge base loaded');
+                enableChatIfReady();
+            } catch (e) {
+                updateStatus('kbStatus', 'error', `Invalid JSON: ${e.message.split(':')[0]}`);
+                knowledgeBase = null;
+            }
+        }
+
+        function loadSampleKB() {
+            const sampleKB = {
+                company: {
+                    name: "Tech Solutions Inc.",
+                    founded: 2015,
+                    location: "San Francisco, CA",
+                    website: "www.techsolutions.com",
+                    mission: "Providing innovative software solutions for businesses"
+                },
+                services: [
+                    {
+                        name: "Web Development",
+                        description: "Custom web applications using modern frameworks",
+                        price: "Custom quotes"
+                    },
+                    {
+                        name: "Mobile Apps",
+                        description: "Native iOS and Android applications",
+                        price: "Custom quotes"
+                    },
+                    {
+                        name: "Cloud Services",
+                        description: "AWS and cloud infrastructure management",
+                        price: "Pay-as-you-go"
+                    },
+                    {
+                        name: "AI Solutions",
+                        description: "Machine learning and AI integration",
+                        price: "Custom quotes"
+                    }
+                ],
+                pricing: {
+                    startup: "$5,000 - $15,000",
+                    growth: "$15,000 - $50,000",
+                    enterprise: "Custom quotes"
+                },
+                contact: {
+                    email: "info@techsolutions.com",
+                    phone: "+1-800-TECH-SOL",
+                    hours: "Monday-Friday, 9AM-6PM PST",
+                    support_email: "support@techsolutions.com"
+                },
+                team: {
+                    size: 50,
+                    expertise: ["Full-stack development", "Cloud architecture", "AI/ML", "DevOps"]
+                },
+                faqs: [
+                    {
+                        question: "What is the typical project timeline?",
+                        answer: "Projects typically take 3-6 months depending on scope and complexity."
+                    },
+                    {
+                        question: "Do you provide ongoing support?",
+                        answer: "Yes, we offer maintenance and support packages after project completion."
+                    },
+                    {
+                        question: "What technologies do you use?",
+                        answer: "We use modern tech stacks including React, Node.js, Python, AWS, and more."
+                    }
+                ]
+            };
+
+            document.getElementById('knowledgeBaseInput').value = JSON.stringify(sampleKB, null, 2);
+            loadKnowledgeBase();
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data? This will also clear the chat history.')) {
+                apiKey = '';
+                knowledgeBase = null;
+                conversationHistory = [];
+
+                document.getElementById('apiKeyInput').value = '';
+                document.getElementById('knowledgeBaseInput').value = '';
+                document.getElementById('chatMessages').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💬</div>
+                        <p>Start a conversation!</p>
+                        <p style="font-size: 12px; margin-top: 8px; opacity: 0.7;">Configure your API key and knowledge base to begin</p>
+                    </div>
+                `;
+
+                updateStatus('apiStatus', 'idle', 'Ready to configure');
+                updateStatus('kbStatus', 'idle', 'Not loaded');
+                disableChat();
+            }
+        }
+
+        function enableChatIfReady() {
+            if (apiKey && knowledgeBase) {
+                document.getElementById('userInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                clearChatIfNeeded();
+            }
+        }
+
+        function disableChat() {
+            document.getElementById('userInput').disabled = true;
+            document.getElementById('sendBtn').disabled = true;
+        }
+
+        function clearChatIfNeeded() {
+            const chatMessages = document.getElementById('chatMessages');
+            if (chatMessages.querySelector('.empty-state')) {
+                chatMessages.innerHTML = '';
+            }
+        }
+
+        function addMessage(text, sender, isError = false) {
+            const chatMessages = document.getElementById('chatMessages');
+            
+            const emptyState = chatMessages.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}${isError ? ' error' : ''}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+            
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addLoadingMessage() {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            messageDiv.id = 'loadingMessage';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = '<div class="loading-spinner"><span></span><span></span><span></span></div>';
+            
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loading = document.getElementById('loadingMessage');
+            if (loading) loading.remove();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const userMessage = input.value.trim();
+
+            if (!userMessage) return;
+
+            addMessage(userMessage, 'user');
+            input.value = '';
+            input.focus();
+
+            conversationHistory.push({ role: 'user', content: userMessage });
+            addLoadingMessage();
+
+            try {
+                const response = await callGroqAPI(userMessage);
+                removeLoadingMessage();
+                addMessage(response, 'bot');
+                conversationHistory.push({ role: 'assistant', content: response });
+            } catch (error) {
+                removeLoadingMessage();
+                const errorMsg = error.message;
+                addMessage(errorMsg, 'bot', true);
+            }
+        }
+
+        async function callGroqAPI(userMessage) {
+            const systemPrompt = buildSystemPrompt();
+            
+            // Build messages for Groq API
+            const messages = [
+                { role: 'system', content: systemPrompt },
+                ...conversationHistory.map(msg => ({
+                    role: msg.role,
+                    content: msg.content
+                }))
+            ];
+
+            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: selectedModel,
+                    messages: messages,
+                    temperature: 0.7,
+                    max_tokens: 1024
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                const errorMsg = errorData.error?.message || `API Error: ${response.status}`;
+                throw new Error(errorMsg);
+            }
+
+            const data = await response.json();
+            
+            if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                throw new Error('No response from API');
+            }
+
+            return data.choices[0].message.content;
+        }
+
+        function buildSystemPrompt() {
+            let prompt = `You are a professional, friendly company chatbot assistant. Your role is to provide accurate information about the company based on the knowledge base provided.\n\n`;
+
+            if (knowledgeBase) {
+                prompt += `COMPANY KNOWLEDGE BASE:\n`;
+                prompt += JSON.stringify(knowledgeBase, null, 2);
+                prompt += `\n\n`;
+            }
+
+            prompt += `IMPORTANT GUIDELINES:
+1. Always base your answers on the provided knowledge base
+2. Be professional, friendly, and helpful
+3. If a question is not covered in the knowledge base, say you don't have that information and suggest contacting the company directly
+4. Keep responses concise and clear
+5. For complex queries, break down the information logically
+6. Do not make up information that is not in the knowledge base
+7. Use the contact information when suggesting how to reach the company`;
+
+            return prompt;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Load sample data on startup
+        window.addEventListener('load', () => {
+            loadSampleKB();
+        });
+    </script>
+</body>
+</html>
